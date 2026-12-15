@@ -58,7 +58,51 @@ export function createInventoryRouter(photosDir) {
     if (!row) throw itemNotFound(id);
     res.json(toItem(row));
   });
-  router.all('/inventory/:id', methodNotAllowed('GET, HEAD'));
+
+  /**
+   * @openapi
+   * /inventory/{id}:
+   *   patch:
+   *     tags: [Речі]
+   *     summary: Змінити назву та/або опис
+   *     parameters: [{ $ref: '#/components/parameters/ItemId' }]
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             minProperties: 1
+   *             additionalProperties: false
+   *             properties:
+   *               name: { type: string, minLength: 1, maxLength: 100, example: Проєктор }
+   *               description: { type: string, maxLength: 1000, example: Аудиторія 302 }
+   *     responses:
+   *       200:
+   *         description: Оновлена річ
+   *         content:
+   *           application/json:
+   *             schema: { $ref: '#/components/schemas/Item' }
+   *       400: { $ref: '#/components/responses/BadRequest' }
+   *       404: { $ref: '#/components/responses/NotFound' }
+   *       405: { $ref: '#/components/responses/MethodNotAllowed' }
+   *       413: { $ref: '#/components/responses/TooLarge' }
+   *       415: { $ref: '#/components/responses/UnsupportedType' }
+   *       500: { $ref: '#/components/responses/ServerError' }
+   */
+  router.patch(
+    '/inventory/:id',
+    requireType('application/json'),
+    express.json({ limit: '100kb' }),
+    async (req, res) => {
+      const id = parseId(req.params.id);
+      const changes = parseChanges(req.body);
+      const row = await updateItem(id, changes);
+      if (!row) throw itemNotFound(id);
+      res.json(toItem(row));
+    },
+  );
+  router.all('/inventory/:id', methodNotAllowed('GET, HEAD, PATCH'));
 
   return router;
 }
