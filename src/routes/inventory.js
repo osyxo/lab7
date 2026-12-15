@@ -102,7 +102,29 @@ export function createInventoryRouter(photosDir) {
       res.json(toItem(row));
     },
   );
-  router.all('/inventory/:id', methodNotAllowed('GET, HEAD, PATCH'));
+
+  /**
+   * @openapi
+   * /inventory/{id}:
+   *   delete:
+   *     tags: [Речі]
+   *     summary: Видалити річ разом із фото
+   *     parameters: [{ $ref: '#/components/parameters/ItemId' }]
+   *     responses:
+   *       204: { description: Річ видалено }
+   *       400: { $ref: '#/components/responses/BadRequest' }
+   *       404: { $ref: '#/components/responses/NotFound' }
+   *       405: { $ref: '#/components/responses/MethodNotAllowed' }
+   *       500: { $ref: '#/components/responses/ServerError' }
+   */
+  router.delete('/inventory/:id', async (req, res) => {
+    const id = parseId(req.params.id);
+    const row = await deleteItem(id);
+    if (!row) throw itemNotFound(id);
+    await deletePhoto(photosDir, row.photo);
+    res.status(204).end();
+  });
+  router.all('/inventory/:id', methodNotAllowed('GET, HEAD, PATCH, DELETE'));
 
   /**
    * @openapi
