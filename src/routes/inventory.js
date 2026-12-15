@@ -135,7 +135,71 @@ export function createInventoryRouter(photosDir) {
     res.set('X-Content-Type-Options', 'nosniff');
     res.sendFile(row.photo, { root: photosDir, acceptRanges: false });
   });
-  router.all('/inventory/:id/photo', methodNotAllowed('GET, HEAD'));
+
+  /**
+   * @openapi
+   * /inventory/{id}/photo:
+   *   put:
+   *     tags: [Фото]
+   *     summary: Додати або замінити фото
+   *     parameters: [{ $ref: '#/components/parameters/ItemId' }]
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         multipart/form-data:
+   *           schema:
+   *             type: object
+   *             required: [photo]
+   *             properties:
+   *               photo:
+   *                 type: string
+   *                 format: binary
+   *                 description: JPEG, PNG, GIF або WebP, до 5 МБ
+   *     responses:
+   *       200:
+   *         description: Фото замінено
+   *         content:
+   *           application/json:
+   *             schema: { $ref: '#/components/schemas/Item' }
+   *       201:
+   *         description: Фото додано вперше
+   *         headers:
+   *           Location:
+   *             description: Адреса фото
+   *             schema: { type: string, example: /inventory/1/photo }
+   *         content:
+   *           application/json:
+   *             schema: { $ref: '#/components/schemas/Item' }
+   *       400: { $ref: '#/components/responses/BadRequest' }
+   *       404: { $ref: '#/components/responses/NotFound' }
+   *       405: { $ref: '#/components/responses/MethodNotAllowed' }
+   *       413: { $ref: '#/components/responses/TooLarge' }
+   *       415: { $ref: '#/components/responses/UnsupportedType' }
+   *       500: { $ref: '#/components/responses/ServerError' }
+   */
+  router.put('/inventory/:id/photo', requireType('multipart/form-data'), uploadPhoto, async (req, res) => {
+    const id = parseId(req.params.id);
+    if (!req.file) throw new HttpError(400, 'Передайте файл у полі photo');
+    const photo = await savePhoto(photosDir, req.file);
+
+    let row;
+    try {
+      row = await setItemPhoto(id, photo);
+      if (!row) throw itemNotFound(id);
+    } catch (err) {
+      await deletePhoto(photosDir, photo); // новий файл не прив'язано до речі
+      throw err;
+    }
+
+    const item = toItem(row);
+    if (row.old_photo) {
+      await deletePhoto(photosDir, row.old_photo);
+    } else {
+      res.status(201).location(item.photoUrl);
+    }
+    res.json(item);
+  });
+  router.all('/inventory/:id/photo', methodNotAllowed('GET, HEAD, PUT'));
 
   return router;
 }
