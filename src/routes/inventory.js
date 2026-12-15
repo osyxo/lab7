@@ -34,5 +34,31 @@ export function createInventoryRouter(photosDir) {
   });
   router.all('/inventory', methodNotAllowed('GET, HEAD'));
 
+  /**
+   * @openapi
+   * /inventory/{id}:
+   *   get:
+   *     tags: [Речі]
+   *     summary: Одна річ
+   *     parameters: [{ $ref: '#/components/parameters/ItemId' }]
+   *     responses:
+   *       200:
+   *         description: Інформація про річ
+   *         content:
+   *           application/json:
+   *             schema: { $ref: '#/components/schemas/Item' }
+   *       400: { $ref: '#/components/responses/BadRequest' }
+   *       404: { $ref: '#/components/responses/NotFound' }
+   *       405: { $ref: '#/components/responses/MethodNotAllowed' }
+   *       500: { $ref: '#/components/responses/ServerError' }
+   */
+  router.get('/inventory/:id', async (req, res) => {
+    const id = parseId(req.params.id);
+    const row = await getItem(id);
+    if (!row) throw itemNotFound(id);
+    res.json(toItem(row));
+  });
+  router.all('/inventory/:id', methodNotAllowed('GET, HEAD'));
+
   return router;
 }
