@@ -1,0 +1,50 @@
+services:
+  app:
+    build: .
+    init: true
+    command:
+      - npx
+      - nodemon
+      - --inspect=0.0.0.0:9229
+      - server.js
+      - --host
+      - ${APP_HOST}
+      - --port
+      - ${APP_PORT}
+      - --photos-dir
+      - ${PHOTOS_DIR}
+    environment:
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "${APP_PORT}:${APP_PORT}"
+      - "127.0.0.1:9229:9229"
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - photos:${PHOTOS_DIR}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:
+  photos:
