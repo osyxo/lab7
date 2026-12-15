@@ -111,3 +111,40 @@ JPEG, PNG, GIF або WebP, до 5 МБ. Тип визначається за в
 
 `/register` і `/search` відповідають браузеру (`Accept: text/html`) HTML-сторінкою,
 а іншим клієнтам – JSON. Коди стану однакові.
+
+## Розробка
+
+Зміна файлів у `server.js`, `src` або `forms` перезапускає сервер у контейнері автоматично (nodemon).
+Журнал: `docker compose logs -f app`.
+
+**Відлагодження.** Відкрийте в Chrome `chrome://inspect`, натисніть **Configure...**, додайте
+`localhost:9229`, потім **inspect** під Remote Target. Файли програми лежать у `file:///app/src`.
+
+## Тестування в Postman
+
+1. Імпортуйте `collection.json`.
+2. У налаштуваннях Postman (**Settings → General → Working directory**) вкажіть папку репозиторію,
+   щоб запити знайшли файли з `test-data`. Інакше виберіть файли в полі `photo` вручну.
+3. Запустіть колекцію по порядку. Адреса сервера задана один раз у змінній `baseUrl`.
+
+Код 500 отримайте окремо: `docker compose stop db`, запит із папки 10, `docker compose start db`.
+
+З командного рядка: `npx newman run collection.json --working-dir .`
+
+## Структура
+
+| Файл | Призначення |
+|---|---|
+| `server.js` | аргументи командного рядка, перевірка бази, запуск |
+| `src/app.js` | збирає застосунок Express з маршрутів і обробників помилок |
+| `src/routes/forms.js` | форми, реєстрація, пошук |
+| `src/routes/inventory.js` | операції з речами та фото |
+| `src/inventory.js` | SQL-запити |
+| `src/photos.js` | приймання, перевірка, запис і видалення файлів фото |
+| `src/validation.js` | перевірка даних клієнта |
+| `src/errors.js` | єдиний формат помилок, 404, 405, 415 |
+| `src/pages.js` | HTML-сторінки з результатом форм |
+| `src/swagger.js` | спільна частина документації OpenAPI |
+| `src/db.js` | з'єднання з PostgreSQL |
+| `db/init.sql` | створення таблиці |
+| `collection.json`, `test-data/` | колекція Postman і файли для неї |
