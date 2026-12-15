@@ -1,7 +1,15 @@
 import express from 'express';
+import { errorHandler, notFound } from './errors.js';
+import { createFormsRouter } from './routes/forms.js';
 
-export function createApp() {
+export function createApp(photosDir) {
   const app = express();
+
+  app.use(createFormsRouter(photosDir));
+
+  // Порядок важливий: сюди запит доходить, лише якщо жоден маршрут вище не підійшов.
+  app.use(notFound);
+  app.use(errorHandler);
 
   return app;
 }
