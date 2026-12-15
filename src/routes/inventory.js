@@ -104,5 +104,38 @@ export function createInventoryRouter(photosDir) {
   );
   router.all('/inventory/:id', methodNotAllowed('GET, HEAD, PATCH'));
 
+  /**
+   * @openapi
+   * /inventory/{id}/photo:
+   *   get:
+   *     tags: [Фото]
+   *     summary: Фото речі
+   *     parameters: [{ $ref: '#/components/parameters/ItemId' }]
+   *     responses:
+   *       200:
+   *         description: Зображення
+   *         content:
+   *           image/jpeg: { schema: { type: string, format: binary } }
+   *           image/png: { schema: { type: string, format: binary } }
+   *           image/gif: { schema: { type: string, format: binary } }
+   *           image/webp: { schema: { type: string, format: binary } }
+   *       400: { $ref: '#/components/responses/BadRequest' }
+   *       404: { $ref: '#/components/responses/NotFound' }
+   *       405: { $ref: '#/components/responses/MethodNotAllowed' }
+   *       500: { $ref: '#/components/responses/ServerError' }
+   */
+  router.get('/inventory/:id/photo', async (req, res) => {
+    const id = parseId(req.params.id);
+    const row = await getItem(id);
+    if (!row) throw itemNotFound(id);
+    if (!row.photo) throw new HttpError(404, `Річ з id ${id} не має фото`);
+
+    // sendFile сам ставить Content-Type за розширенням, наприклад image/png.
+    // nosniff забороняє браузеру вгадувати інший тип.
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.sendFile(row.photo, { root: photosDir, acceptRanges: false });
+  });
+  router.all('/inventory/:id/photo', methodNotAllowed('GET, HEAD'));
+
   return router;
 }
